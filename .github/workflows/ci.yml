@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# Copyright (c) 2026 Pawel Pajor
+
+# Builds and packages the extension, as ./dev does locally, and keeps
+# the .vsix for download from the run's page.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build and package
+        run: ./dev package
+
+      # npm install may rewrite the lock file; in CI that is a failure.
+      - name: Lock file unchanged
+        run: git diff --exit-code package-lock.json
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dots-viewer-vsix
+          path: '*.vsix'
+          if-no-files-found: error

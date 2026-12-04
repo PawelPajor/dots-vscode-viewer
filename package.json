@@ -1,0 +1,68 @@
+{
+  "name": "dots-viewer",
+  "displayName": "DOTS Viewer",
+  "description": "Preview of DOTS streams",
+  "version": "0.1.0",
+  "publisher": "PawelPajor",
+  "icon": "img/icon.png",
+  "license": "MIT OR Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/PawelPajor/dots-vscode-viewer"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Visualization"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "dots",
+        "aliases": [
+          "DOTS"
+        ],
+        "extensions": [
+          ".dots"
+        ],
+        "icon": {
+          "light": "./img/dots-file-light.svg",
+          "dark": "./img/dots-file-dark.svg"
+        }
+      }
+    ],
+    "configuration": {
+      "title": "DOTS Viewer",
+      "properties": {
+        "dotsViewer.maxCells": {
+          "type": "integer",
+          "default": 131072,
+          "minimum": 1,
+          "markdownDescription": "The largest grid, in cells (columns x rows), drawn without a warning. The default, 131072, is 512 x 256."
+        }
+      }
+    },
+    "customEditors": [
+      {
+        "viewType": "dots.preview",
+        "displayName": "DOTS Viewer",
+        "selector": [
+          {
+            "filenamePattern": "*.dots"
+          }
+        ],
+        "priority": "default"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "@vscode/codicons": "^0.0.46-24",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.25.0"
+  }
+}

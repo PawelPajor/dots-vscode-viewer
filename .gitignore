@@ -1,0 +1,6 @@
+.plan
+.vscode
+node_modules
+dist
+*.vsix
+.DS_Store

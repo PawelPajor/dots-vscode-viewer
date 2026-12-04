@@ -1,0 +1,56 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# Copyright (c) 2026 Pawel Pajor
+
+# Runs the JS tooling in Docker, so that the host needs only Docker.
+#
+#   ./dev build           installs dependencies, bundles into dist/
+#   ./dev package         builds dots-viewer-<version>.vsix, to install
+#                         with: code --install-extension <that file>
+#   ./dev vendor [ref]    builds dots-codec js at ref (default main),
+#                         runs its tests, copies it to vendor/dots-codec/
+#   ./dev shell           a shell in the container
+#
+# node_modules lives in a Docker volume, not in the working tree.
+
+set -eu
+
+cd "$(dirname "$0")"
+
+image=dots-viewer-dev
+
+docker build --quiet --tag "$image" . > /dev/null
+
+tty=
+[ -t 0 ] && [ -t 1 ] && tty='--interactive --tty'
+
+run() {
+  # shellcheck disable=SC2086
+  docker run --rm $tty \
+    --volume "$PWD:/work" \
+    --volume dots-viewer-node-modules:/work/node_modules \
+    "$image" "$@"
+}
+
+command=${1:-}
+[ $# -gt 0 ] && shift
+
+case "$command" in
+  build)
+    run sh -c 'npm install --no-fund --no-audit && node build.mjs'
+    ;;
+  package)
+    run sh -c 'npm install --no-fund --no-audit && node build.mjs &&
+      npx vsce package --no-dependencies --skip-license'
+    ;;
+  vendor)
+    run sh scripts/vendor.sh "${1:-main}"
+    ;;
+  shell)
+    run bash
+    ;;
+  *)
+    sed -n '5,14p' "$0"
+    exit 2
+    ;;
+esac
