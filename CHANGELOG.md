@@ -5,7 +5,7 @@ Copyright (c) 2026 Pawel Pajor
 
 # Changelog
 
-## Unreleased
+## 0.1.0 (2026-12-05)
 
 - Opens `.dots` files as pictures, played frame by frame in a loop.
 - Reads frames from the file one at a time, as they are played, and
