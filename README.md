@@ -5,6 +5,8 @@ Copyright (c) 2026 Pawel Pajor
 
 # DOTS Viewer
 
+[![CI](https://github.com/PawelPajor/dots-vscode-viewer/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/PawelPajor/dots-vscode-viewer/actions/workflows/ci.yml)
+
 Shows [DOTS](https://github.com/PawelPajor/dots-stream) files (`.dots`)
 as pictures, and plays them frame by frame.
 
@@ -42,3 +44,12 @@ Microsoft, under CC BY 4.0: see
 [ThirdPartyNotices.txt](ThirdPartyNotices.txt).
 
 Building from source: see [src/README.md](src/README.md).
+
+---
+
+<a href="https://github.com/PawelPajor/dots-stream/blob/main/logo/README.md">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PawelPajor/dots-stream/main/logo/dots-pixels-dark.png">
+    <img alt="Logo" src="https://raw.githubusercontent.com/PawelPajor/dots-stream/main/logo/dots-pixels-light.png">
+  </picture>
+</a>
