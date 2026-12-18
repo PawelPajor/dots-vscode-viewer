@@ -1,0 +1,15 @@
+**
+!package.json
+!README.md
+!CHANGELOG.md
+!LICENSE-MIT
+!LICENSE-APACHE
+!ThirdPartyNotices.txt
+!dist/extension.js
+!dist/webview.js
+!dist/codicons/codicon.css
+!dist/codicons/codicon.ttf
+!img/icon.png
+!img/dots-file-light.svg
+!img/dots-file-dark.svg
+!img/ascii-braille-atlas.png

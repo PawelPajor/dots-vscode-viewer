@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 Pawel Pajor
 
-// Decoding and composing, with dots-codec, one frame at a time. Runs
+// Decoding and composing, with dots-codec js/dtan, one frame at a time. Runs
 // in the extension host: a webview cannot compile the codec's
 // WebAssembly (over 4 KB) on its main thread. Everything here is
 // synchronous: a frame is ready when next() returns.
@@ -12,9 +12,9 @@ import {
   Code,
   Composer,
   Decoder,
-  DotsError,
+  DtanError,
   braille,
-} from '../vendor/dots-codec/index.js';
+} from '../vendor/dtan-codec/index.js';
 
 // The rate at which a stream with a frame rate of 0 is played.
 const DEFAULT_FRAME_RATE = 15;
@@ -78,14 +78,12 @@ export class Stream {
       return '';
     }
 
-    const { version: v, columns, rows, frameRate, containsText } =
-      this.header;
+    const { version: v, columns, rows, frameRate } = this.header;
 
-    return `DOTS ${v.major}.${v.minor}.${v.update}, ${columns} x ${rows}, ` +
+    return `DTAN ${v.major}.${v.minor}.${v.update}, ${columns} x ${rows}, ` +
       (frameRate === 0
         ? `0 fps (played at ${DEFAULT_FRAME_RATE})`
-        : `${frameRate} fps`) +
-      (containsText ? ', text' : '');
+        : `${frameRate} fps`);
   }
 
   /** The error that stopped the stream, as a line: '' if none. */
@@ -184,7 +182,7 @@ export class Stream {
   // shown too: thrown, it would be lost in the extension host and leave
   // a blank tab.
   #fail(e) {
-    this.error = e instanceof DotsError
+    this.error = e instanceof DtanError
       ? { name: codeNames[e.code] ?? `${e.code}`, offset: e.offset }
       : { name: e.message ?? `${e}`, offset: null };
   }

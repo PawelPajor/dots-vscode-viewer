@@ -1,14 +1,15 @@
 {
-  "name": "dots-viewer",
-  "displayName": "DOTS Viewer",
-  "description": "Preview of DOTS streams",
-  "version": "0.1.0",
+  "name": "dtan-viewer",
+  "displayName": "DTAN Viewer",
+  "description": "Preview of DTAN (dots annotated) streams",
+  "version": "0.3.0",
   "publisher": "PawelPajor",
   "icon": "img/icon.png",
   "license": "MIT OR Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/PawelPajor/dots-vscode-viewer"
+    "url": "https://github.com/PawelPajor/dots-vscode-viewer",
+    "directory": "dtan"
   },
   "engines": {
     "vscode": "^1.90.0"
@@ -20,12 +21,12 @@
   "contributes": {
     "languages": [
       {
-        "id": "dots",
+        "id": "dtan",
         "aliases": [
-          "DOTS"
+          "DTAN"
         ],
         "extensions": [
-          ".dots"
+          ".dtan"
         ],
         "icon": {
           "light": "./img/dots-file-light.svg",
@@ -34,9 +35,9 @@
       }
     ],
     "configuration": {
-      "title": "DOTS Viewer",
+      "title": "DTAN Viewer",
       "properties": {
-        "dotsViewer.maxCells": {
+        "dtanViewer.maxCells": {
           "type": "integer",
           "default": 131072,
           "minimum": 1,
@@ -46,11 +47,11 @@
     },
     "customEditors": [
       {
-        "viewType": "dots.preview",
-        "displayName": "DOTS Viewer",
+        "viewType": "dtan.preview",
+        "displayName": "DTAN Viewer",
         "selector": [
           {
-            "filenamePattern": "*.dots"
+            "filenamePattern": "*.dtan"
           }
         ],
         "priority": "default"

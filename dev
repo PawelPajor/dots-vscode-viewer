@@ -3,13 +3,15 @@
 # Copyright (c) 2026 Pawel Pajor
 
 # Runs the JS tooling in Docker, so that the host needs only Docker.
+# <ext> is an extension: dots or dtan.
 #
-#   ./dev build           installs dependencies, bundles into dist/
-#   ./dev package         builds dots-viewer-<version>.vsix, to install
-#                         with: code --install-extension <that file>
-#   ./dev vendor [ref]    builds dots-codec js at ref (default main),
-#                         runs its tests, copies it to vendor/dots-codec/
-#   ./dev shell           a shell in the container
+#   ./dev build <ext>           installs dependencies, bundles into <ext>/dist/
+#   ./dev package <ext>         builds <ext>/<ext>-viewer-<version>.vsix, to
+#                               install with: code --install-extension <file>
+#   ./dev vendor <ext> [ref]    builds dots-codec js/<ext> at ref (default
+#                               main), runs its tests, copies it to
+#                               <ext>/vendor/<ext>-codec/
+#   ./dev shell <ext>           a shell in the container, in <ext>/
 #
 # node_modules lives in a Docker volume, not in the working tree.
 
@@ -17,7 +19,21 @@ set -eu
 
 cd "$(dirname "$0")"
 
+usage() {
+  sed -n '5,16p' "$0"
+  exit 2
+}
+
 image=dots-viewer-dev
+
+command=${1:-}
+ext=${2:-}
+[ $# -gt 2 ] && shift 2 || set --
+
+case "$ext" in
+  dots|dtan) ;;
+  *) usage ;;
+esac
 
 docker build --quiet --tag "$image" . > /dev/null
 
@@ -28,12 +44,10 @@ run() {
   # shellcheck disable=SC2086
   docker run --rm $tty \
     --volume "$PWD:/work" \
-    --volume dots-viewer-node-modules:/work/node_modules \
+    --volume "$ext-viewer-node-modules:/work/$ext/node_modules" \
+    --workdir "/work/$ext" \
     "$image" "$@"
 }
-
-command=${1:-}
-[ $# -gt 0 ] && shift
 
 case "$command" in
   build)
@@ -44,13 +58,12 @@ case "$command" in
       npx vsce package --no-dependencies --skip-license'
     ;;
   vendor)
-    run sh scripts/vendor.sh "${1:-main}"
+    run sh /work/scripts/vendor.sh "$ext" "${1:-main}"
     ;;
   shell)
     run bash
     ;;
   *)
-    sed -n '5,14p' "$0"
-    exit 2
+    usage
     ;;
 esac

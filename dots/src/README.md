@@ -10,10 +10,10 @@ is and how to use it, see the [README](../README.md).
 
 ## How it shows a stream
 
-- Dots and text are drawn in the colours of the current theme, and
-  follow a change of theme.
-- Blocks are drawn as their dots. Of the characters, ASCII and Braille
-  patterns are drawn; any other character is drawn as `?`.
+- Dots are drawn in the colours of the current theme, and follow a
+  change of theme.
+- Blocks are drawn as their dots, from the Braille half of the glyph
+  atlas.
 - A stream with a frame rate of 0 is played at 15 frames a second.
 - Frames are read from the file one at a time, as they are played, and
   only the cells a frame changes are drawn again.
@@ -37,24 +37,24 @@ is and how to use it, see the [README](../README.md).
 
 The tools that build the extension (Node, npm, clang) run in Docker:
 the machine needs only [Docker](https://www.docker.com) and git. Every
-command below runs from the root of the repository.
+command below runs from the root of the repository, not from `dots/`.
 
-Build the extension into `dist/`:
+Build the extension into `dots/dist/`:
 
 ```sh
-./dev build
+./dev build dots
 ```
 
-Build the installable file, `dots-viewer-0.1.0.vsix`:
+Build the installable file, `dots/dots-viewer-0.3.0.vsix`:
 
 ```sh
-./dev package
+./dev package dots
 ```
 
 Install it in VS Code, replacing an installed copy:
 
 ```sh
-code --install-extension dots-viewer-0.1.0.vsix --force
+code --install-extension dots/dots-viewer-0.3.0.vsix --force
 ```
 
 Then, in VS Code, run **Developer: Reload Window** from the Command
@@ -64,22 +64,22 @@ new copy runs.
 Try it without installing, in a separate VS Code window:
 
 ```sh
-./dev build
-code --extensionDevelopmentPath="$PWD" path/to/a/stream.dots
+./dev build dots
+code --extensionDevelopmentPath="$PWD/dots" path/to/a/stream.dots
 ```
 
 The decoder is [dots-codec](https://github.com/PawelPajor/dots-codec),
-its JS port, built and copied into `vendor/dots-codec/`; `VERSION` there
-names the commit. To replace it with the codec at `main`, after running
-the codec's own tests:
+its JS port `js/dots`, built and copied into `vendor/dots-codec/`;
+`VERSION` there names the commit. To replace it with the codec at
+`main`, after running the codec's own tests:
 
 ```sh
-./dev vendor main
+./dev vendor dots main
 ```
 
 Dependencies are kept in a Docker volume, `dots-viewer-node-modules`,
 not in the working tree. To open a shell in the build container:
 
 ```sh
-./dev shell
+./dev shell dots
 ```

@@ -5,6 +5,18 @@ Copyright (c) 2026 Pawel Pajor
 
 # Changelog
 
+## 0.3.0 (2026-12-18)
+
+- Renamed from DOTS Viewer (`dots-viewer`) to DTAN Viewer
+  (`dtan-viewer`): it opens `.dtan` files, DOTS annotated, the
+  successor of the 0.2 format. `.dots` files now have their own
+  extension, DOTS Viewer.
+- Plays streams of the DTAN 0.3 specification: the header has no
+  flags, and every frame has a text layer.
+- The setting is now `dtanViewer.maxCells`.
+- Decodes with dots-codec, its JS port `js/dtan`, at `0.3.0`
+  (`fee1dbcc8545f1965a7528cce88659c81b884d67`).
+
 ## 0.1.0 (2026-12-05)
 
 - Opens `.dots` files as pictures, played frame by frame in a loop.

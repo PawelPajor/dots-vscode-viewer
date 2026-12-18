@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 Pawel Pajor
 
-// A reader and writer of DOTS streams: the c99 port, compiled to
+// A reader and writer of DTAN streams: the c99/dtan port, compiled to
 // WebAssembly, with as little JS around it as practical.
 
 import wasm from './wasm.js';
@@ -21,12 +21,11 @@ export const Code = Object.freeze({
   OK: 0,
   UNSUPPORTED_VERSION: 1,
   INVALID_VALUE: 2,
-  UNEXPECTED_TEXT: 3,
-  OUTSIDE_GRID: 4,
-  TRUNCATED: 5,
-  MALFORMED: 6,
-  TOO_LARGE: 7,
-  INVALID_TEXT: 8,
+  OUTSIDE_GRID: 3,
+  TRUNCATED: 4,
+  MALFORMED: 5,
+  TOO_LARGE: 6,
+  INVALID_TEXT: 7,
   UNSUPPORTED_BY_JS: -1,
   OUT_OF_MEMORY: -2,
 });
@@ -36,14 +35,14 @@ const names = Object.fromEntries(
 );
 
 /** A failure a stream's content causes. */
-export class DotsError extends Error {
+export class DtanError extends Error {
   /**
    * @param {number} code one of Code
    * @param {number} offset the octet of the stream where it fails
    */
   constructor(code, offset) {
     super(`${names[code] ?? code} at offset ${offset}`);
-    this.name = 'DotsError';
+    this.name = 'DtanError';
     this.code = code;
     this.offset = offset;
   }
@@ -72,13 +71,13 @@ const TO_COMPOSER = 1;
 const shared = instance();
 
 /**
- * The Braille pattern of a block (Section 5 of dots-content.md).
+ * The Braille pattern of a block (Section 5 of dtan/content.md).
  *
  * @param {number} block a block, 0 to 255
  * @returns {string} its character, U+2800 to U+28FF
  */
 export function braille(block) {
-  return String.fromCodePoint(shared.dots_js_braille(block));
+  return String.fromCodePoint(shared.dtan_js_braille(block));
 }
 
 // A value given by the caller: an integer from 0 to 2^53 - 1.
@@ -97,18 +96,16 @@ function putHeader(e, {
   columns,
   rows,
   frameRate,
-  containsText = false,
   version = {
-    major: shared.dots_js_spec_major(),
-    minor: shared.dots_js_spec_minor(),
+    major: shared.dtan_js_spec_major(),
+    minor: shared.dtan_js_spec_minor(),
     update: 0,
   },
 }) {
-  return e.dots_js_put_header(
+  return e.dtan_js_put_header(
     value(version.major, 'version.major'),
     value(version.minor, 'version.minor'),
     value(version.update, 'version.update'),
-    containsText ? 1 : 0,
     value(columns, 'columns'),
     value(rows, 'rows'),
     value(frameRate, 'frameRate'),
@@ -118,7 +115,7 @@ function putHeader(e, {
 // Throws for a status of the writer other than OK.
 function check(e, status, offset) {
   if (status === ILL_FORMED) {
-    throw new DotsError(e.dots_js_result_code(), offset);
+    throw new DtanError(e.dtan_js_result_code(), offset);
   }
   if (status === OUT_OF_ORDER) {
     throw new Error('a call out of order: start, put for each frame, finish');
@@ -131,24 +128,24 @@ function check(e, status, offset) {
 // Gives a frame, event by event, to the writer or the composer of an
 // instance. Each status goes to step, with the octets of the event.
 function putFrame(e, to, { clear = false, blocks = [], texts = [] }, step) {
-  step(e.dots_js_put_frame(to, clear ? 1 : 0));
+  step(e.dtan_js_put_frame(to, clear ? 1 : 0));
   for (const run of blocks) {
     putRun(e, to, false, run, Uint8Array.from(run.blocks), step);
   }
-  step(e.dots_js_put_end(to, END_OF_BLOCKS));
+  step(e.dtan_js_put_end(to, END_OF_BLOCKS));
   for (const run of texts) {
     if (!run.text.isWellFormed()) {
       throw new TypeError('a text has a lone surrogate');
     }
     putRun(e, to, true, run, new TextEncoder().encode(run.text), step);
   }
-  step(e.dots_js_put_end(to, END_OF_TEXT));
+  step(e.dtan_js_put_end(to, END_OF_TEXT));
 }
 
 function putRun(e, to, text, { x, y }, data, step) {
-  const capacity = e.dots_js_input_capacity();
+  const capacity = e.dtan_js_input_capacity();
 
-  step(e.dots_js_put_run(to, text ? 1 : 0, value(x, 'x'), value(y, 'y'),
+  step(e.dtan_js_put_run(to, text ? 1 : 0, value(x, 'x'), value(y, 'y'),
     data.length));
   for (let start = 0; start < data.length;) {
     let end = Math.min(start + capacity, data.length);
@@ -157,10 +154,10 @@ function putRun(e, to, text, { x, y }, data, step) {
     while (text && end < data.length && (data[end] & 0xc0) === 0x80) {
       --end;
     }
-    new Uint8Array(e.memory.buffer, e.dots_js_input() >>> 0, end - start).set(
+    new Uint8Array(e.memory.buffer, e.dtan_js_input() >>> 0, end - start).set(
       data.subarray(start, end),
     );
-    step(e.dots_js_put_chunk(to, end - start));
+    step(e.dtan_js_put_chunk(to, end - start));
     start = end;
   }
 }
@@ -169,8 +166,8 @@ function putRun(e, to, text, { x, y }, data, step) {
 function written(e) {
   return new Uint8Array(
     e.memory.buffer,
-    e.dots_js_result_octets() >>> 0,
-    e.dots_js_result_size(),
+    e.dtan_js_result_octets() >>> 0,
+    e.dtan_js_result_size(),
   ).slice();
 }
 
@@ -203,7 +200,7 @@ export class Decoder {
   header = null;
 
   constructor() {
-    this.#e.dots_js_reader_init();
+    this.#e.dtan_js_reader_init();
   }
 
   /**
@@ -211,22 +208,22 @@ export class Decoder {
    *
    * @param {Uint8Array} data
    * @returns {object[]} the frames it completes
-   * @throws {DotsError} if the stream fails, then at every later call
+   * @throws {DtanError} if the stream fails, then at every later call
    */
   feed(data) {
     const e = this.#e;
-    const capacity = e.dots_js_input_capacity();
+    const capacity = e.dtan_js_input_capacity();
     const frames = [];
 
     for (let start = 0; start === 0 || start < data.length;
       start += capacity) {
       const piece = data.subarray(start, start + capacity);
 
-      new Uint8Array(e.memory.buffer, e.dots_js_input() >>> 0,
+      new Uint8Array(e.memory.buffer, e.dtan_js_input() >>> 0,
         piece.length).set(piece);
-      e.dots_js_supply(piece.length);
-      for (let type = e.dots_js_next(); type !== NONE;
-        type = e.dots_js_next()) {
+      e.dtan_js_supply(piece.length);
+      for (let type = e.dtan_js_next(); type !== NONE;
+        type = e.dtan_js_next()) {
         this.#handle(type, frames);
       }
     }
@@ -236,16 +233,16 @@ export class Decoder {
   /**
    * Ends the input.
    *
-   * @throws {DotsError} TRUNCATED if the stream has not ended
+   * @throws {DtanError} TRUNCATED if the stream has not ended
    */
   finish() {
-    if (this.#e.dots_js_finish() === ERROR) {
+    if (this.#e.dtan_js_finish() === ERROR) {
       this.#fail();
     }
   }
 
   #fail() {
-    throw new DotsError(this.#e.dots_js_code(), this.#e.dots_js_offset());
+    throw new DtanError(this.#e.dtan_js_code(), this.#e.dtan_js_offset());
   }
 
   #handle(type, frames) {
@@ -255,29 +252,28 @@ export class Decoder {
       case HEADER:
         this.header = {
           version: {
-            major: e.dots_js_major(),
-            minor: e.dots_js_minor(),
-            update: e.dots_js_update(),
+            major: e.dtan_js_major(),
+            minor: e.dtan_js_minor(),
+            update: e.dtan_js_update(),
           },
-          containsText: e.dots_js_contains_text() !== 0,
-          columns: e.dots_js_columns(),
-          rows: e.dots_js_rows(),
-          frameRate: e.dots_js_frame_rate(),
+          columns: e.dtan_js_columns(),
+          rows: e.dtan_js_rows(),
+          frameRate: e.dtan_js_frame_rate(),
         };
         break;
       case FRAME:
-        this.#frame = { clear: e.dots_js_clear() !== 0, blocks: [], texts: [] };
+        this.#frame = { clear: e.dtan_js_clear() !== 0, blocks: [], texts: [] };
         break;
       case RUN:
-        this.#run = { x: e.dots_js_run_x(), y: e.dots_js_run_y(), parts: [] };
-        (e.dots_js_run_text() ? this.#frame.texts : this.#frame.blocks).push(
+        this.#run = { x: e.dtan_js_run_x(), y: e.dtan_js_run_y(), parts: [] };
+        (e.dtan_js_run_text() ? this.#frame.texts : this.#frame.blocks).push(
           this.#run,
         );
         break;
       case CHUNK:
         this.#run.parts.push(
-          new Uint8Array(e.memory.buffer, e.dots_js_chunk() >>> 0,
-            e.dots_js_chunk_size()).slice(),
+          new Uint8Array(e.memory.buffer, e.dtan_js_chunk() >>> 0,
+            e.dtan_js_chunk_size()).slice(),
         );
         break;
       case END_OF_TEXT:
@@ -323,16 +319,16 @@ export class Encoder {
   #written = 0;
 
   constructor() {
-    this.#e.dots_js_writer_init();
+    this.#e.dtan_js_writer_init();
   }
 
   /**
    * Starts the stream.
    *
-   * @param {object} header columns, rows, frameRate, containsText
-   *        (default false) and version (default the specification's)
+   * @param {object} header columns, rows, frameRate and version
+   *        (default the specification's)
    * @returns {Uint8Array} the octets of the header
-   * @throws {DotsError} if the header breaks a stream requirement
+   * @throws {DtanError} if the header breaks a stream requirement
    */
   start(header) {
     const e = this.#e;
@@ -345,14 +341,14 @@ export class Encoder {
    * Encodes a frame, as Decoder gives it.
    *
    * @returns {Uint8Array} its octets
-   * @throws {DotsError} if the frame breaks a stream requirement
+   * @throws {DtanError} if the frame breaks a stream requirement
    */
   put(frame) {
     const e = this.#e;
     const parts = [];
     let offset = this.#written;
 
-    e.dots_js_save();
+    e.dtan_js_save();
     try {
       putFrame(e, TO_WRITER, frame, (status) => {
         check(e, status, offset);
@@ -360,7 +356,7 @@ export class Encoder {
         offset += parts.at(-1).length;
       });
     } catch (error) {
-      e.dots_js_restore();
+      e.dtan_js_restore();
       throw error;
     }
     return this.#emit(parts);
@@ -374,7 +370,7 @@ export class Encoder {
   finish() {
     const e = this.#e;
 
-    check(e, e.dots_js_put_end(TO_WRITER, END_OF_STREAM), this.#written);
+    check(e, e.dtan_js_put_end(TO_WRITER, END_OF_STREAM), this.#written);
     return this.#emit([written(e)]);
   }
 
@@ -396,19 +392,19 @@ export class Composer {
 
   /**
    * @param {object} header the header of the stream, as Decoder gives it
-   * @throws {DotsError} if the header breaks a stream requirement, or
+   * @throws {DtanError} if the header breaks a stream requirement, or
    *         OUT_OF_MEMORY if the grid does not fit in memory
    */
   constructor(header) {
     const e = this.#e;
 
-    e.dots_js_writer_init();
+    e.dtan_js_writer_init();
     check(e, putHeader(e, header), 0);
 
-    const code = e.dots_js_composer_init();
+    const code = e.dtan_js_composer_init();
 
     if (code !== 0) {
-      throw new DotsError(code, 0);
+      throw new DtanError(code, 0);
     }
     this.columns = header.columns;
     this.rows = header.rows;
@@ -418,16 +414,16 @@ export class Composer {
    * Applies a frame.
    *
    * @param {object} frame a frame, as Decoder gives it
-   * @throws {DotsError} if the frame breaks a stream requirement
+   * @throws {DtanError} if the frame breaks a stream requirement
    */
   apply(frame) {
     const e = this.#e;
 
-    e.dots_js_save();
+    e.dtan_js_save();
     try {
       putFrame(e, TO_WRITER, frame, (status) => check(e, status, 0));
     } catch (error) {
-      e.dots_js_restore();
+      e.dtan_js_restore();
       throw error;
     }
     putFrame(e, TO_COMPOSER, frame, () => {});
@@ -444,11 +440,11 @@ export class Composer {
     }
 
     const index = y * this.columns + x;
-    const character = this.#e.dots_js_cell_character(index);
+    const character = this.#e.dtan_js_cell_character(index);
 
     return {
       character: character === 0 ? null : String.fromCodePoint(character),
-      block: this.#e.dots_js_cell_block(index),
+      block: this.#e.dtan_js_cell_block(index),
     };
   }
 }
