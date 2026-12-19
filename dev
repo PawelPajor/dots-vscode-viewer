@@ -54,8 +54,11 @@ case "$command" in
     run sh -c 'npm install --no-fund --no-audit && node build.mjs'
     ;;
   package)
+    # The README's relative links are to files in <ext>/, not in the root.
     run sh -c 'npm install --no-fund --no-audit && node build.mjs &&
-      npx vsce package --no-dependencies --skip-license'
+      npx vsce package --no-dependencies --skip-license \
+        --baseContentUrl "$1"' sh \
+      "https://github.com/PawelPajor/dots-vscode-viewer/blob/HEAD/$ext"
     ;;
   vendor)
     run sh /work/scripts/vendor.sh "$ext" "${1:-main}"
