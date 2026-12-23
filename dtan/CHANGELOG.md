@@ -5,6 +5,16 @@ Copyright (c) 2026 Pawel Pajor
 
 # Changelog
 
+## 0.3.2 (2026-12-23)
+
+- A stream that is not well-formed plays every frame before its error.
+  Some of the last ones, or all in a short stream, were left out.
+- A text that starts with U+FEFF keeps it, so the characters after it
+  are drawn in their own cells.
+- Decodes with dots-codec, its JS port `js/dtan`, at `0.3.2`
+  (`2695cf6944dd229ed8dc3a07ec17498ffa10f429`), which gives a stream
+  event by event, not frame by frame.
+
 ## 0.3.0 (2026-12-18)
 
 - Renamed from DOTS Viewer (`dots-viewer`) to DTAN Viewer

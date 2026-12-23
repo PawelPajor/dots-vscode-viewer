@@ -45,7 +45,7 @@ Build the extension into `dtan/dist/`:
 ./dev build dtan
 ```
 
-Build the installable file, `dtan/dtan-viewer-0.3.0.vsix`:
+Build the installable file, `dtan/dtan-viewer-0.3.2.vsix`:
 
 ```sh
 ./dev package dtan
@@ -54,7 +54,7 @@ Build the installable file, `dtan/dtan-viewer-0.3.0.vsix`:
 Install it in VS Code, replacing an installed copy:
 
 ```sh
-code --install-extension dtan/dtan-viewer-0.3.0.vsix --force
+code --install-extension dtan/dtan-viewer-0.3.2.vsix --force
 ```
 
 Then, in VS Code, run **Developer: Reload Window** from the Command

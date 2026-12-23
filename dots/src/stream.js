@@ -37,7 +37,7 @@ export class Stream {
   #position = 0;
   #decoder = null;
   #composer = null;
-  #pending = [];
+  #events = [].values();
   #ended = false;
   #first = true;
   #frames = 0;
@@ -57,7 +57,7 @@ export class Stream {
       this.#fd = openSync(path, 'r');
       this.#restart();
       while (this.#decoder.header === null && this.#read()) {
-        // Reading up to the header; frames it completes are pending.
+        // Reading up to the header; the events after it wait.
       }
       this.header = this.#decoder.header;
     } catch (e) {
@@ -122,45 +122,61 @@ export class Stream {
     if (this.error) {
       return null;
     }
+
+    let clear = false;
+    const indices = [];
+
     try {
-      while (this.#pending.length === 0) {
-        if (this.#ended) {
-          if (this.#frames === 0) {
-            return null;
+      for (;;) {
+        const { value: event, done } = this.#events.next();
+
+        if (done) {
+          if (this.#ended) {
+            if (this.#frames === 0) {
+              return null;
+            }
+            this.#restart();
           }
-          this.#restart();
+          this.#read();
+          continue;
         }
-        this.#read();
+        this.#composer.apply(event);
+        if (event.type === 'endOfFrame') {
+          break;
+        }
+        if (event.type === 'clear') {
+          clear = true;
+        } else {
+          touch(indices, this.header, event);
+        }
       }
     } catch (e) {
       this.#fail(e);
       return null;
     }
-
-    const frame = this.#pending.shift();
-
-    this.#composer.apply(frame);
     ++this.#frames;
 
-    const indices = this.#first || frame.clear
+    const changed = this.#first || clear
       ? all(this.header)
-      : touched(this.header, frame);
+      : Uint32Array.from(indices);
 
     this.#first = false;
-    return { indices, points: this.#points(indices) };
+    return { indices: changed, points: this.#points(changed) };
   }
 
   #restart() {
     this.#position = 0;
     this.#decoder = new Decoder();
     this.#composer = this.header ? new Composer(this.header) : null;
-    this.#pending = [];
+    this.#events = [].values();
     this.#ended = false;
     this.#first = true;
     this.#frames = 0;
   }
 
-  // Reads and decodes the next piece: false at the end of the file.
+  // Reads the next piece: false at the end of the file. The decoder reads
+  // the piece as its events are taken, so all must be taken before the
+  // next call.
   #read() {
     const size = readSync(this.#fd, this.#piece, 0, PIECE, this.#position);
 
@@ -170,7 +186,8 @@ export class Stream {
       return false;
     }
     this.#position += size;
-    this.#pending.push(...this.#decoder.feed(this.#piece.subarray(0, size)));
+    this.#events = this.#decoder.feed(this.#piece.subarray(0, size))
+      [Symbol.iterator]();
     if (this.#composer === null && this.#decoder.header !== null) {
       this.#composer = new Composer(this.#decoder.header);
     }
@@ -203,14 +220,9 @@ function all({ columns, rows }) {
   return Uint32Array.from({ length: columns * rows }, (_, i) => i);
 }
 
-// The cells the runs of a frame are assigned to (DEC-2).
-function touched({ columns }, { runs }) {
-  const indices = [];
-
-  for (const { x, y, blocks } of runs) {
-    for (let i = 0; i < blocks.length; ++i) {
-      indices.push(y * columns + x + i);
-    }
+// Adds the cells a run is assigned to (DEC-2).
+function touch(indices, { columns }, { x, y, blocks }) {
+  for (let i = 0; i < blocks.length; ++i) {
+    indices.push(y * columns + x + i);
   }
-  return Uint32Array.from(indices);
 }

@@ -2,7 +2,7 @@
   "name": "dtan-viewer",
   "displayName": "DTAN Viewer",
   "description": "Preview of DTAN (dots annotated) streams",
-  "version": "0.3.0",
+  "version": "0.3.2",
   "publisher": "PawelPajor",
   "icon": "img/icon.png",
   "license": "MIT OR Apache-2.0",

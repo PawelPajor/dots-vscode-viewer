@@ -5,6 +5,14 @@ Copyright (c) 2026 Pawel Pajor
 
 # Changelog
 
+## 0.3.2 (2026-12-23)
+
+- A stream that is not well-formed plays every frame before its error.
+  Some of the last ones, or all in a short stream, were left out.
+- Decodes with dots-codec, its JS port `js/dots`, at `0.3.2`
+  (`2695cf6944dd229ed8dc3a07ec17498ffa10f429`), which gives a stream
+  event by event, not frame by frame.
+
 ## 0.3.0 (2026-12-18)
 
 - Plays streams of the DOTS 0.3 specification: blocks only, no text.

@@ -2,7 +2,7 @@
   "name": "dots-viewer",
   "displayName": "DOTS Viewer",
   "description": "Preview of DOTS streams",
-  "version": "0.3.0",
+  "version": "0.3.2",
   "publisher": "PawelPajor",
   "icon": "img/icon.png",
   "license": "MIT OR Apache-2.0",
